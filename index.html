@@ -82,7 +82,7 @@ setRate(0);
 if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { const real = window.devicePixelRatio || 1; try { Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.min(real, 2), configurable: true }); } catch (e) {} }
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=d375bdbd"></script>
+<script src="game.js?v=08b48eba"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
@@ -94,7 +94,7 @@ if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoin
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name + '?v=d375bdbd'));
+          const waiting = names.map((name) => real(name + '?v=08b48eba'));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
@@ -121,7 +121,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 140067384, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 137759512, 'game.wasm': 32012415 },
   onProgress: (now, total) => { if (total) setRate(Math.min(99, now / total * 99)); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

@@ -1,4 +1,4 @@
-# 召喚峽谷 Summon Gorge
+# 幻風靈谷 Summon Gorge
 
 2D 像素動作 RPG（封測版）。
 

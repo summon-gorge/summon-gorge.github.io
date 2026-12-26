@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>召喚峽谷 試玩</title>
+<title>召喚峽谷 Summon Gorge</title>
 <meta name="claude:search" content="A playable browser test build of a 2D side-scrolling summoner RPG prototype, in Traditional Chinese. The player gains levels and spends stat and skill points. The player picks a class (warrior, archer, thief or mage) and one of seven element souls (water, fire, ice, thunder, poison, psychic, fighting), then walks and jumps across mossy platforms in a glowing teal crystal cave with the keyboard, while the chosen glowing elemental soul follows and helps by automatically shooting at round sprout monsters. Pixel-art chibi characters over a soft painted background with vines, flowers and waterfalls. Also called a Godot web demo or platformer prototype.">
 <style>
 @font-face{font-family:Cubic;src:url(cover.woff2) format("woff2");font-display:swap}
@@ -81,7 +81,7 @@ setRate(0);
 if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { const real = window.devicePixelRatio || 1; try { Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.min(real, 2), configurable: true }); } catch (e) {} }
 </script>
 <script src="online.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=dd245852"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
@@ -93,7 +93,7 @@ if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoin
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name));
+          const waiting = names.map((name) => real(name + '?v=dd245852'));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
@@ -120,7 +120,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 139511192, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 139512088, 'game.wasm': 32012415 },
   onProgress: (now, total) => { if (total) setRate(Math.min(99, now / total * 99)); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

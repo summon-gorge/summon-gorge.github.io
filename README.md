@@ -1,6 +1,6 @@
 # 召喚峽谷 Summon Gorge
 
-2D 像素動作 RPG（測試版）。
+2D 像素動作 RPG（封測版）。
 
 遊玩：https://summon-gorge.github.io/
 

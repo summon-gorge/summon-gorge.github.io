@@ -165,6 +165,14 @@ const setRate = r => { $('fill').style.width = r + '%'; $('fox').style.left = `m
 setRate(0);
 </script>
 <script>
+// 手機上次是被系統關掉的（沒有好好離開）：這次用省記憶體模式，才不會一直重開（使用者 2026-12-26 23:26）
+if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { try {
+  const last = +localStorage.getItem('sg_run') || 0; window.__safe = Date.now() - last < 120000; if (window.__safe) window.__fine = 2;
+  const beat = () => { if (!document.hidden) localStorage.setItem('sg_run', Date.now()); }; beat(); setInterval(beat, 5000);
+  const bye = () => localStorage.removeItem('sg_run'); addEventListener('pagehide', bye); document.addEventListener('visibilitychange', () => document.hidden ? bye() : beat());
+} catch (e) {} }
+</script>
+<script>
 // iPhone 畫面是 3 倍密度，打王時記憶體不夠會整個閃退；最多用 2 倍（看起來一樣清楚）
 if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { const real = window.devicePixelRatio || 1; try { Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.min(real, window.__fine || 3), configurable: true }); } catch (e) {} }
 </script>
@@ -190,7 +198,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=9f5a5fbb"></script>
+<script src="game.js?v=ffdf494d"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
@@ -202,7 +210,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name + '?v=9f5a5fbb'));
+          const waiting = names.map((name) => real(name + '?v=ffdf494d'));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
@@ -229,7 +237,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 161742208, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 161753536, 'game.wasm': 32012415 },
   onProgress: (now, total) => { if (total) setRate(Math.min(99, now / total * 99)); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

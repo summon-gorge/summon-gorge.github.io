@@ -49,7 +49,7 @@ canvas{display:block;outline:none;touch-action:none}
 <div id="turn">把手機轉成橫的，畫面會更大</div>
 </div>
 </div>
-<script>window.GAME_PUBLIC = true;</script>
+<script>window.GAME_PUBLIC = true; try { navigator.storage.persist(); } catch (e) {}</script>
 <script>
 // 等待畫面：白天的峽谷、四個職業一起跑、小提示
 // 等待畫面的語言：照瀏覽器的語言（遊戲裡的語言另外選）

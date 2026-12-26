@@ -122,10 +122,10 @@ const showTip = () => { $('tip').style.opacity = 0; setTimeout(() => { $('tip').
 showTip();
 const clock = setInterval(showTip, 6000);
 let slow = 0, tick = 0, from = 0;
-const pace = now => { // 遊戲開始後量速度：連續三次、每次 3 秒都不到 40 格，就把畫面細度降一級
+const pace = now => { // 真的跑不動（連續四次、每次 3 秒都不到 22 格）才把畫面細度從 3 倍降到 2 倍，不會再低。低耗電模式會鎖在 30 格，不算跑不動（使用者 2026-12-26 22:52）
   if (!$('cover').hidden && !$('cover').classList.contains('out') || document.hidden) { from = 0; tick = 0; }
   else if (!from) { from = now; tick = 0; }
-  else if (++tick && now - from > 3000) { slow = tick * 1000 / (now - from) < 40 ? slow + 1 : 0; from = now; tick = 0; if (slow >= 3) { slow = 0; const was = window.__fine || Math.min(devicePixelRatio, 3); if (was > 1.6) window.__fine = was > 2 ? 2 : 1.5; } }
+  else if (++tick && now - from > 3000) { slow = tick * 1000 / (now - from) < 22 ? slow + 1 : 0; from = now; tick = 0; if (slow >= 4) { slow = 0; if ((window.__fine || Math.min(devicePixelRatio, 3)) > 2) window.__fine = 2; } }
   requestAnimationFrame(pace);
 };
 if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) requestAnimationFrame(pace);
@@ -190,7 +190,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=2761787a"></script>
+<script src="game.js?v=c31b027a"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
@@ -202,7 +202,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name + '?v=2761787a'));
+          const waiting = names.map((name) => real(name + '?v=c31b027a'));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
@@ -229,7 +229,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 160184664, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 160184632, 'game.wasm': 32012415 },
   onProgress: (now, total) => { if (total) setRate(Math.min(99, now / total * 99)); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

@@ -48,7 +48,7 @@ canvas{display:block;outline:none;touch-action:none}
 <div id="track"><div id="fill"></div><div id="fox"></div></div>
 <div id="start"><span id="note" role="status">正在打開峽谷的大門…</span><span id="rate">0%</span></div>
 <div id="tip"></div>
-<div id="turn">把手機轉成橫的，畫面會更大</div>
+<div id="turn">把手機打橫就能玩，鎖定方向也沒關係</div>
 </div>
 </div>
 <script>window.GAME_PUBLIC = true; try { navigator.storage.persist(); } catch (e) {}</script>
@@ -99,7 +99,7 @@ canvas{display:block;outline:none;touch-action:none}
 const EN = !/^zh/i.test(navigator.language || 'zh');
 const TIPS = EN ? ["Your soul hunts on its own, so you can focus on dodging.", "Water beats Fire, Fire beats Ice, Ice beats Poison, Poison beats Fighting, Fighting beats Psychic, Psychic beats Thunder, Thunder beats Water.", "Your first Rebirth comes at Lv. 110.", "Drag a scroll onto gear to power it up.", "Shiny pets boost your EXP and damage.", "Manual hunting gives 1.5x the EXP of auto.", "Turn on your buffs before fighting a king.", "The Forgotten Clocktower raid opens at Lv. 30."] : ["靈魂會自己找怪物打，你可以專心閃招。", "屬性相剋：水剋火、火剋冰、冰剋毒、毒剋格鬥、格鬥剋念力、念力剋雷、雷剋水。", "110 等可以第一次轉生，學會最華麗的專屬技能。", "把卷軸拖到裝備上，就能提升能力。", "閃星寵物帶在身邊，經驗和傷害都會變多。", "手動練功的經驗是自動的 1.5 倍。", "打王之前，記得先開狀態技。", "30 等可以挑戰組隊副本「遺忘鐘塔」。", "打開目錄，可以找到所有功能。"];
 const $ = id => document.getElementById(id);
-if (EN) { document.documentElement.lang = 'en'; $('logo').src = 'logo2_a_en.webp'; $('logo').alt = 'Summon Gorge'; $('turn').textContent = 'Turn your phone sideways for a bigger view'; $('note').textContent = 'Opening the gates of the gorge...'; }
+if (EN) { document.documentElement.lang = 'en'; $('logo').src = 'logo2_a_en.webp'; $('logo').alt = 'Summon Gorge'; $('turn').textContent = 'Hold your phone sideways - rotation lock is fine'; $('note').textContent = 'Opening the gates of the gorge...'; }
 let tipAt = Math.floor(Math.random() * TIPS.length);
 const showTip = () => { $('tip').style.opacity = 0; setTimeout(() => { $('tip').innerHTML = EN ? '<b>TIP</b>' : '<b>小提示</b>'; $('tip').append(TIPS[tipAt++ % TIPS.length]); $('tip').style.opacity = 1; }, 350); };
 showTip();
@@ -124,8 +124,29 @@ setRate(0);
 // iPhone 畫面是 3 倍密度，打王時記憶體不夠會整個閃退；最多用 2 倍（看起來一樣清楚）
 if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { const real = window.devicePixelRatio || 1; try { Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.min(real, 2), configurable: true }); } catch (e) {} }
 </script>
+<script>
+// 手機打字：遊戲點到輸入框時會叫這個。用網頁真正的輸入框，手機鍵盤一定叫得出來
+window.askText = (title, value, kind, most, yes, no, back) => {
+  document.getElementById('typing')?.remove();
+  const sheet = document.createElement('div'); sheet.id = 'typing';
+  sheet.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0b0f24e8;display:flex;flex-direction:column;align-items:center;padding:max(22px,7vh) 18px 0;box-sizing:border-box';
+  const box = document.createElement('form'); box.style.cssText = 'width:min(100%,460px);display:flex;flex-direction:column;gap:14px';
+  const words = document.createElement('label'); words.textContent = title; words.style.cssText = 'font-size:19px;color:#ffe39a;text-align:center';
+  const line = document.createElement('input'); line.type = kind === 'number' ? 'text' : kind; if (kind === 'number') line.inputMode = 'numeric'; line.value = value; if (most > 0) line.maxLength = most;
+  line.autocapitalize = 'none'; line.autocomplete = kind === 'email' ? 'username' : kind === 'password' ? 'current-password' : 'off'; line.spellcheck = false; line.enterKeyHint = 'done';
+  line.style.cssText = 'font:20px sans-serif;padding:14px;border-radius:12px;border:3px solid #e2b25c;background:#fffaf0;color:#2a1a12;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text';
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:12px';
+  const button = (text, color, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = `flex:1;font:20px Cubic,sans-serif;padding:13px;border-radius:12px;border:2px solid #ffe39a;color:#fff;background:${color}`; b.onclick = go; row.append(b); };
+  const end = text => { line.blur(); sheet.remove(); back(text); scrollTo(0, 0); };
+  button(no, '#3a4568', () => end(null)); button(yes, '#c8791f', () => end(line.value));
+  box.onsubmit = e => { e.preventDefault(); end(line.value); };
+  box.append(words, line, row); sheet.append(box); document.body.append(sheet);
+  for (const name of ['keydown', 'keyup', 'keypress']) sheet.addEventListener(name, e => e.stopPropagation());
+  line.focus(); line.setSelectionRange && kind !== 'email' && line.setSelectionRange(line.value.length, line.value.length);
+};
+</script>
 <script src="online.js"></script>
-<script src="game.js?v=d1c2a089"></script>
+<script src="game.js?v=9605517b"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
@@ -137,7 +158,7 @@ if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoin
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name + '?v=d1c2a089'));
+          const waiting = names.map((name) => real(name + '?v=9605517b'));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
@@ -164,7 +185,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 155408328, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 155456264, 'game.wasm': 32012415 },
   onProgress: (now, total) => { if (total) setRate(Math.min(99, now / total * 99)); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

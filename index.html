@@ -165,6 +165,20 @@ const setRate = r => { $('fill').style.width = r + '%'; $('fox').style.left = `m
 setRate(0);
 </script>
 <script>
+// 上一秒還在玩卻被關掉、畫面變白、或遊戲更新：重開後直接回到遊戲（window.__back）。一分鐘內只自動回去一次，才不會一直閃退重來
+try {
+  const run = +localStorage.getItem('sg_run') || 0, tried = +localStorage.getItem('sg_again') || 0;
+  window.__back = (Date.now() - run < 120000 || sessionStorage.getItem('sg_back') === '1') && Date.now() - tried > 60000;
+  sessionStorage.removeItem('sg_back');
+  if (window.__back) localStorage.setItem('sg_again', Date.now());
+} catch (e) {}
+addEventListener('webglcontextlost', () => { // 手機把畫面的記憶體收走了，不重開會一直是白的
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#1b2440;color:#fff3c4;font:20px sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px';
+  box.textContent = EN ? 'Restoring the picture...' : '畫面重新整理中，進度不會不見…';
+  const again = () => { try { sessionStorage.setItem('sg_back', '1'); } catch (e) {} location.reload(); };
+  box.onclick = again; document.body.append(box); setTimeout(again, 1500);
+}, true);
 // 手機上次是被系統關掉的（沒有好好離開）：這次用省記憶體模式，才不會一直重開（使用者 2026-12-26 23:26）
 if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { try {
   const last = +localStorage.getItem('sg_run') || 0; window.__safe = Date.now() - last < 120000; if (window.__safe) window.__fine = 2;
@@ -198,19 +212,65 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=88a43ee3"></script>
+<script src="game.js?v=5f1df120"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
-  const PARTS = {"game.pck": 18, "game.wasm": 4}, real = window.fetch.bind(window);
+  const PARTS = {"game.pck": 19, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=5f1df120';
+  // 手機：160 MB 的遊戲檔不整包放進記憶體（iPhone 會因此一直重開）。下載成幾塊 Blob 交給瀏覽器保管，引擎要讀哪裡才拿那一小塊
+  window.__lean = /iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1; window.__got = 0;
+  const lean = async (names) => {
+    const parts = new Array(names.length); let next = 0;
+    const load = async (i) => {
+      for (let turn = 0; ; turn++) {
+        let mine = 0;
+        try {
+          const answer = await real(path(names[i])); if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
+          const reader = answer.body.getReader(), bits = [];
+          for (;;) { const { done, value } = await reader.read(); if (done) break; bits.push(value); mine += value.length; window.__got += value.length; window.__rate && window.__rate(); }
+          parts[i] = new Blob(bits); return;
+        } catch (problem) { window.__got -= mine; if (turn >= 3) throw problem; await new Promise(r => setTimeout(r, 1000)); }
+      }
+    };
+    const work = async () => { while (next < names.length) await load(next++); };
+    await Promise.all([work(), work(), work()]);
+    const starts = []; let length = 0; for (const p of parts) { starts.push(length); length += p.size; }
+    const SIZE = 524288, KEEP = 20, held = new Map();
+    const ask = (address, range) => { // 同步讀，回傳 Uint8Array
+      const x = new XMLHttpRequest(); x.open('GET', address, false); x.overrideMimeType('text/plain; charset=x-user-defined'); if (range) x.setRequestHeader('Range', range); x.send();
+      if (x.status >= 400) throw new Error('讀取失敗 ' + x.status);
+      const text = x.responseText, out = new Uint8Array(text.length); for (let k = 0; k < out.length; k++) out[k] = text.charCodeAt(k); return [out, x.status];
+    };
+    const piece = (i, from, to) => {
+      try { const u = URL.createObjectURL(parts[i].slice(from, to)); try { const [out] = ask(u); if (out.length === to - from) return out; } finally { URL.revokeObjectURL(u); } } catch (e) {}
+      window.__retold = (window.__retold || 0) + 1; // 瀏覽器把那塊弄丟了：回網站重拿這一小段
+      const [out, status] = ask(path(names[i]), `bytes=${from}-${to - 1}`); return status === 206 ? out : out.subarray(from, to);
+    };
+    const block = (n) => {
+      let one = held.get(n); if (one) { held.delete(n); held.set(n, one); return one; }
+      const a = n * SIZE, b = Math.min(a + SIZE, length); one = new Uint8Array(b - a);
+      for (let i = 0; i < parts.length; i++) { const s = starts[i], e = s + parts[i].size; if (e <= a || s >= b) continue; const f = Math.max(a, s), t = Math.min(b, e); one.set(piece(i, f - s, t - s), f - a); }
+      held.set(n, one); if (held.size > KEEP) held.delete(held.keys().next().value); return one;
+    };
+    const cut = (a, b) => {
+      const n = Math.floor(a / SIZE); if (b <= (n + 1) * SIZE) return block(n).subarray(a - n * SIZE, b - n * SIZE);
+      const out = new Uint8Array(b - a); for (let p = a; p < b;) { const k = Math.floor(p / SIZE), e = Math.min(b, (k + 1) * SIZE); out.set(block(k).subarray(p - k * SIZE, e - k * SIZE), p - a); p = e; } return out;
+    };
+    try { // 先試讀開頭和結尾；這個瀏覽器不行就照舊整包放
+      const head = cut(0, 4); if (String.fromCharCode(...head) !== 'GDPC' || cut(length - 8, length).length !== 8 || window.__retold) throw new Error('讀不到');
+      window.__pack = { length, subarray: cut, slice: (a, b) => cut(a, b).slice() };
+      return new Response(new Uint8Array(4));
+    } catch (e) { return new Response(new Blob(parts)); }
+  };
   window.fetch = (url, options) => {
     const file = String(url.url || url).split('/').pop().split('?')[0];
     if (!PARTS[file]) return real(url, options);
     const names = Array.from({ length: PARTS[file] }, (_, i) => `${file.replace('game.', 'part_')}_${i}.bin`);
+    if (window.__lean && String(url.url || url).split('?')[0].endsWith('game.pck')) return lean(names);
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name + '?v=88a43ee3'));
+          const waiting = names.map((name) => real(path(name)));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
@@ -237,8 +297,8 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 161733152, 'game.wasm': 32012415 },
-  onProgress: (now, total) => { if (total) setRate(Math.min(99, now / total * 99)); },
+  fileSizes: { 'game.pck': 162490832, 'game.wasm': 32012415 },
+  onProgress: (now, total) => { window.__rate = () => setRate(Math.min(99, (now + window.__got) / total * 99)); if (total) window.__rate(); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);
 };

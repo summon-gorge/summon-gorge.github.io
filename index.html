@@ -10,9 +10,10 @@
 <meta name="claude:search" content="A playable browser test build of a 2D side-scrolling summoner RPG prototype, in Traditional Chinese. The player gains levels and spends stat and skill points. The player picks a class (warrior, archer, thief or mage) and one of seven element souls (water, fire, ice, thunder, poison, psychic, fighting), then walks and jumps across mossy platforms in a glowing teal crystal cave with the keyboard, while the chosen glowing elemental soul follows and helps by automatically shooting at round sprout monsters. Pixel-art chibi characters over a soft painted background with vines, flowers and waterfalls. Also called a Godot web demo or platformer prototype.">
 <style>
 @font-face{font-family:Cubic;src:url(cover.woff2) format("woff2");font-display:swap}
+html{--vw:1vw;--vh:1vh}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0f24;color:#fff;font:17px/1.6 Cubic,"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
 canvas{display:block;outline:none;touch-action:none}
-#cover{position:fixed;inset:0;overflow:hidden;background:#3b78c4;transition:opacity .7s;user-select:none}
+#cover{position:fixed;left:0;top:0;width:calc(var(--vw)*100);height:calc(var(--vh)*100);transform-origin:0 0;overflow:hidden;background:#3b78c4;transition:opacity .7s;user-select:none}
 #cover[hidden]{display:none}
 #cover.out{opacity:0}
 .art{position:absolute;inset:0;background-size:cover;background-position:50% 60%;opacity:0;transition:opacity 1.4s;animation:drift 22s ease-in-out infinite alternate;will-change:transform,opacity}
@@ -20,26 +21,44 @@ canvas{display:block;outline:none;touch-action:none}
 @keyframes drift{from{transform:scale(1.02) translate(-.6%,-.4%)}to{transform:scale(1.10) translate(.8%,.6%)}}
 #shade{position:absolute;inset:0;background:linear-gradient(#0000 0,#0000 62%,#1d120ab8 90%,#1d120ae6 100%)}
 #sparks{position:absolute;inset:0;width:100%;height:100%}
-#logo{position:absolute;left:50%;top:max(4vh,12px);width:min(46vw,84vh,640px);transform:translateX(-50%);image-rendering:auto}
-#foot{position:absolute;left:50%;bottom:max(4.5vh,14px);width:min(76vw,860px);transform:translateX(-50%);text-align:center}
-#tip{min-height:1.6em;margin:7px 0 0;font-size:clamp(14px,2.7vh,20px);text-shadow:0 2px 0 #000a,0 0 6px #000;transition:opacity .35s}
+#logo{position:absolute;left:50%;top:max(calc(var(--vh)*4),12px);width:min(calc(var(--vw)*46),calc(var(--vh)*84),640px);transform:translateX(-50%);image-rendering:auto}
+#foot{position:absolute;left:50%;bottom:max(calc(var(--vh)*4.5),14px);width:min(calc(var(--vw)*76),860px);transform:translateX(-50%);text-align:center}
+#tip{min-height:1.6em;margin:7px 0 0;font-size:clamp(14px,calc(var(--vh)*2.7),20px);text-shadow:0 2px 0 #000a,0 0 6px #000;transition:opacity .35s}
 #tip b{color:#ffe37a;font-weight:400;margin-right:.6em}
-#track{position:relative;height:clamp(14px,3.4vh,22px);padding:3px;background:#2a1a12;border:3px solid #e2b25c;border-radius:14px;box-shadow:0 3px 0 #1409,inset 0 2px 5px #0009}
+#track{position:relative;height:clamp(14px,calc(var(--vh)*3.4),22px);padding:3px;background:#2a1a12;border:3px solid #e2b25c;border-radius:14px;box-shadow:0 3px 0 #1409,inset 0 2px 5px #0009}
 #fill{height:100%;width:0;min-width:16px;border-radius:9px;background:linear-gradient(#ffe39a,#ffb63c 45%,#f0932a);box-shadow:inset 0 0 0 1px #fff0b4;transition:width .25s}
 #fox{position:absolute;bottom:100%;left:0;width:516px;height:182px;margin:0 0 -1px -490px;background:url(run_party.webp) 0 0/2064px 182px no-repeat;animation:run .5s steps(4) infinite;transform-origin:95% 100%;--s:.62;scale:var(--s);filter:drop-shadow(0 3px 2px #0006)}
-@media (max-height:480px){#fox{--s:.44}}
+.low #fox{--s:.44}
 @keyframes run{from{background-position-x:0}to{background-position-x:-2064px}}
-#start{display:flex;justify-content:space-between;margin:7px 2px 0;font-size:clamp(14px,2.6vh,20px);color:#ffe7b8;text-shadow:0 2px 0 #000a,0 0 6px #000}
+#start{display:flex;justify-content:space-between;margin:7px 2px 0;font-size:clamp(14px,calc(var(--vh)*2.6),20px);color:#ffe7b8;text-shadow:0 2px 0 #000a,0 0 6px #000}
 #note{color:#fff}
 .bad #fox{display:none}.bad #note{color:#ffb0a0}
-@media (orientation:portrait){#logo{width:88vw;top:9vh}#fox{--s:.4}#foot{width:88vw;bottom:9vh}.art{background-position:30% 50%}#turn{display:block!important}}
+.tall #logo{width:calc(var(--vw)*88);top:calc(var(--vh)*9)}.tall #fox{--s:.4}.tall #foot{width:calc(var(--vw)*88);bottom:calc(var(--vh)*9)}.tall .art{background-position:30% 50%}.tall #turn{display:block}
 #turn{display:none;margin:6px 0 0;color:#bfeaff;text-shadow:0 2px 0 #000a}
 @media (prefers-reduced-motion:reduce){.art,#logo{animation:none}}
 </style>
+<script>window.GAME_PUBLIC = true; try { navigator.storage.persist(); } catch (e) {}</script>
+<script>
+/* 手機直著拿：從讀取畫面開始就是橫的（使用者 2026-12-26 19:16）。遊戲畫面用同一個 __sideways（webturn.py 改 game.js） */
+window.__sideways = () => {
+  const touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches, way = screen.orientation && screen.orientation.type;
+  const tall = way ? way.startsWith('portrait') && (window.__turned || innerHeight > innerWidth) : innerHeight > innerWidth;
+  return window.__turned = touch && tall;
+};
+window.__room = () => {
+  const side = __sideways(), w = side ? innerHeight : innerWidth, h = side ? innerWidth : innerHeight, root = document.documentElement, cover = document.getElementById('cover');
+  root.style.setProperty('--vw', w / 100 + 'px'); root.style.setProperty('--vh', h / 100 + 'px');
+  root.classList.toggle('tall', h > w); root.classList.toggle('low', h <= 480);
+  if (cover) cover.style.transform = side ? `translate(${innerWidth}px,0) rotate(90deg)` : '';
+  window.__size = [Math.round(w), Math.round(h)];
+};
+__room(); addEventListener('resize', __room); document.addEventListener('DOMContentLoaded', __room);
+</script>
 </head>
 <body>
 <canvas id="canvas" tabindex="0">你的瀏覽器不支援這個遊戲。</canvas>
 <div id="cover">
+<script>__room()</script>
 <div class="art on" style="background-image:url(cover_day.webp)"></div>
 <div id="shade"></div>
 <canvas id="sparks"></canvas>
@@ -51,7 +70,6 @@ canvas{display:block;outline:none;touch-action:none}
 <div id="turn">把手機打橫就能玩，鎖定方向也沒關係</div>
 </div>
 </div>
-<script>window.GAME_PUBLIC = true; try { navigator.storage.persist(); } catch (e) {}</script>
 <script>
 /* 切到別的分頁、別的視窗時遊戲繼續跑（使用者 2026-12-26）：瀏覽器在背景會停掉 requestAnimationFrame，改由 Worker 計時來推 */
 (() => {
@@ -110,7 +128,7 @@ let lastBit = 0, sparking = true;
 const spark = now => {
   if (!sparking) return;
   const d = Math.min((now - lastBit) / 1000, .05); lastBit = now;
-  if (sky.width !== innerWidth || sky.height !== innerHeight) { sky.width = innerWidth; sky.height = innerHeight; }
+  if (sky.width !== __size[0] || sky.height !== __size[1]) [sky.width, sky.height] = __size;
   pen.clearRect(0, 0, sky.width, sky.height);
   for (const b of bits) { b.y -= b.v * d; b.p += d; if (b.y < -.02) { b.y = 1.02; b.x = Math.random(); } pen.globalAlpha = .45 + .45 * Math.sin(b.p * 3); pen.fillStyle = b.c; pen.fillRect(Math.round(b.x * sky.width + Math.sin(b.p) * 14), Math.round(b.y * sky.height), b.s, b.s); }
   requestAnimationFrame(spark);
@@ -146,7 +164,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=c7821b7f"></script>
+<script src="game.js?v=1b26a3e5"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
@@ -158,7 +176,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name + '?v=c7821b7f'));
+          const waiting = names.map((name) => real(name + '?v=1b26a3e5'));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);

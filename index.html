@@ -164,7 +164,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=1b26a3e5"></script>
+<script src="game.js?v=a9b174c7"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
@@ -176,7 +176,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name + '?v=1b26a3e5'));
+          const waiting = names.map((name) => real(name + '?v=a9b174c7'));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
@@ -203,7 +203,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 155456280, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 155461240, 'game.wasm': 32012415 },
   onProgress: (now, total) => { if (total) setRate(Math.min(99, now / total * 99)); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

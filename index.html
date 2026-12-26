@@ -27,13 +27,12 @@ canvas{display:block;outline:none;touch-action:none}
 #tip b{color:#ffe37a;font-weight:400;margin-right:.6em}
 #track{position:relative;height:clamp(14px,calc(var(--vh)*3.4),22px);padding:3px;background:#2a1a12;border:3px solid #e2b25c;border-radius:14px;box-shadow:0 3px 0 #1409,inset 0 2px 5px #0009}
 #fill{height:100%;width:0;min-width:16px;border-radius:9px;background:linear-gradient(#ffe39a,#ffb63c 45%,#f0932a);box-shadow:inset 0 0 0 1px #fff0b4;transition:width .25s}
-#fox{position:absolute;bottom:100%;left:0;width:516px;height:182px;margin:0 0 -1px -490px;background:url(run_party.webp) 0 0/2064px 182px no-repeat;animation:run .5s steps(4) infinite;transform-origin:95% 100%;--s:.62;scale:var(--s);filter:drop-shadow(0 3px 2px #0006)}
-.low #fox{--s:.44}
-@keyframes run{from{background-position-x:0}to{background-position-x:-2064px}}
-#start{display:flex;justify-content:space-between;margin:7px 2px 0;font-size:clamp(14px,calc(var(--vh)*2.6),20px);color:#ffe7b8;text-shadow:0 2px 0 #000a,0 0 6px #000}
-#note{color:#fff}
+#fox{position:absolute;bottom:100%;left:0;height:0;width:0;margin-bottom:2px;--s:.52}
+.mon{position:absolute;bottom:0;width:calc(256px*var(--s));height:calc(212px*var(--s));background:url(run_mon.webp) 0 0/calc(768px*var(--s)) calc(636px*var(--s)) no-repeat;transform-origin:50% 96%;will-change:transform}
+.shade{position:absolute;bottom:calc(-3px*var(--s));width:calc(150px*var(--s));height:calc(20px*var(--s));border-radius:50%;background:radial-gradient(#1a0d05a6,#1a0d0500 70%)}
+.low #fox{--s:.40}
 .bad #fox{display:none}.bad #note{color:#ffb0a0}
-.tall #logo{width:calc(var(--vw)*88);top:calc(var(--vh)*9)}.tall #fox{--s:.4}.tall #foot{width:calc(var(--vw)*88);bottom:calc(var(--vh)*9)}.tall .art{background-position:30% 50%}.tall #turn{display:block}
+.tall #logo{width:calc(var(--vw)*88);top:calc(var(--vh)*9)}.tall #fox{--s:.36}.tall #foot{width:calc(var(--vw)*88);bottom:calc(var(--vh)*9)}.tall .art{background-position:30% 50%}.tall #turn{display:block}
 #turn{display:none;margin:6px 0 0;color:#bfeaff;text-shadow:0 2px 0 #000a}
 @media (prefers-reduced-motion:reduce){.art,#logo{animation:none}}
 </style>
@@ -122,6 +121,33 @@ let tipAt = Math.floor(Math.random() * TIPS.length);
 const showTip = () => { $('tip').style.opacity = 0; setTimeout(() => { $('tip').innerHTML = EN ? '<b>TIP</b>' : '<b>小提示</b>'; $('tip').append(TIPS[tipAt++ % TIPS.length]); $('tip').style.opacity = 1; }, 350); };
 showTip();
 const clock = setInterval(showTip, 6000);
+let slow = 0, tick = 0, from = 0;
+const pace = now => { // 遊戲開始後量速度：連續三次、每次 3 秒都不到 40 格，就把畫面細度降一級
+  if (!$('cover').hidden && !$('cover').classList.contains('out') || document.hidden) { from = 0; tick = 0; }
+  else if (!from) { from = now; tick = 0; }
+  else if (++tick && now - from > 3000) { slow = tick * 1000 / (now - from) < 40 ? slow + 1 : 0; from = now; tick = 0; if (slow >= 3) { slow = 0; const was = window.__fine || Math.min(devicePixelRatio, 3); if (was > 1.6) window.__fine = was > 2 ? 2 : 1.5; } }
+  requestAnimationFrame(pace);
+};
+if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) requestAnimationFrame(pace);
+// 讀取畫面：三隻小怪物一蹦一跳往前跑（使用者 2026-12-26 20:15：不用人，用可愛的怪物）。圖只有蹲、跳、飄三個姿勢，壓扁和拉長每一格重算，所以是順的
+const HOPS = [0, 1, 2].map(i => { const shade = document.createElement('div'), mon = document.createElement('div'); shade.className = 'shade'; mon.className = 'mon'; $('fox').append(shade, mon); return { mon, shade, i }; });
+const hop = now => {
+  if ($('cover').hidden || !HOPS[0].mon.isConnected) return;
+  const s = parseFloat(getComputedStyle($('fox')).getPropertyValue('--s')) || .5;
+  for (const { mon, shade, i } of HOPS) {
+    const long = [760, 820, 700][i], t = (now / long + i * .34) % 1, land = .30;
+    let up = 0, sx = 1, sy = 1, row = 0, lean = 0;
+    if (t < land) { const k = t / land, dip = Math.sin(k * Math.PI); sy = 1 - .17 * dip; sx = 1 + .13 * dip; }
+    else { const k = (t - land) / (1 - land); up = 4 * k * (1 - k); row = k < .5 ? 1 : 2; const v = 1 - 2 * k; sy = 1 + .10 * Math.abs(v) * Math.min(1, k * 8) * Math.min(1, (1 - k) * 8); sx = 2 - sy; lean = -7 * v * Math.min(1, k * 6); }
+    const x = -i * 196 * s - 205 * s, y = -up * [66, 52, 60][i] * s;
+    mon.style.backgroundPosition = `${-[2, 1, 0][i] * 256 * s}px ${-row * 212 * s}px`;
+    mon.style.transform = `translate(${x}px,${y}px) rotate(${lean}deg) scale(${sx},${sy})`;
+    shade.style.transform = `translate(${x + 53 * s}px,0) scale(${1 - up * .38})`; shade.style.opacity = 1 - up * .55;
+  }
+  requestAnimationFrame(hop);
+};
+requestAnimationFrame(hop);
+
 const sky = $('sparks'), pen = sky.getContext('2d');
 const bits = Array.from({ length: 16 }, () => ({ x: Math.random(), y: Math.random(), s: 2 + Math.floor(Math.random() * 3), v: .03 + Math.random() * .07, p: Math.random() * 9, c: ['#fff8d8', '#ffd9e6', '#ffffff', '#fff3c4'][Math.floor(Math.random() * 4)] }));
 let lastBit = 0, sparking = true;
@@ -135,12 +161,12 @@ const spark = now => {
 };
 requestAnimationFrame(spark);
 const NOTES = EN ? [[0, 'Opening the gates of the gorge...'], [20, 'Waking the seven souls...'], [45, 'Lighting the village lamps...'], [70, 'Gathering the monsters...'], [92, 'Almost ready!']] : [[0, '正在打開峽谷的大門…'], [20, '叫醒七種靈魂…'], [45, '點亮村莊的路燈…'], [70, '怪物們正在集合…'], [92, '馬上就好！']];
-const setRate = r => { $('fill').style.width = r + '%'; $('fox').style.left = `max(${r}%, calc(480px * var(--s)))`; $('rate').textContent = Math.round(r) + '%'; for (const n of NOTES) if (r >= n[0]) $('note').textContent = n[1]; };
+const setRate = r => { $('fill').style.width = r + '%'; $('fox').style.left = `max(${r}%, calc(600px * var(--s)))`; $('rate').textContent = Math.round(r) + '%'; for (const n of NOTES) if (r >= n[0]) $('note').textContent = n[1]; };
 setRate(0);
 </script>
 <script>
 // iPhone 畫面是 3 倍密度，打王時記憶體不夠會整個閃退；最多用 2 倍（看起來一樣清楚）
-if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { const real = window.devicePixelRatio || 1; try { Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.min(real, 2), configurable: true }); } catch (e) {} }
+if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { const real = window.devicePixelRatio || 1; try { Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.min(real, window.__fine || 3), configurable: true }); } catch (e) {} }
 </script>
 <script>
 // 手機打字：遊戲點到輸入框時會叫這個。用網頁真正的輸入框，手機鍵盤一定叫得出來
@@ -164,7 +190,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=68afc514"></script>
+<script src="game.js?v=b8325fc9"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
@@ -176,7 +202,7 @@ window.askText = (title, value, kind, most, yes, no, back) => {
     const body = new ReadableStream({
       async start(out) {
         try {
-          const waiting = names.map((name) => real(name + '?v=68afc514'));
+          const waiting = names.map((name) => real(name + '?v=b8325fc9'));
           for (const one of waiting) {
             const answer = await one;
             if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
@@ -203,7 +229,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 158069888, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 160506128, 'game.wasm': 32012415 },
   onProgress: (now, total) => { if (total) setRate(Math.min(99, now / total * 99)); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

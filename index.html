@@ -212,11 +212,11 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=c75ce95f"></script>
+<script src="game.js?v=4270d78b"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
-  const PARTS = {"game.pck": 19, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=c75ce95f';
+  const PARTS = {"game.pck": 19, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=4270d78b';
   // 手機：160 MB 的遊戲檔不整包放進記憶體（iPhone 會因此一直重開）。下載成幾塊 Blob 交給瀏覽器保管，引擎要讀哪裡才拿那一小塊
   window.__lean = /iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1; window.__got = 0;
   const lean = async (names) => {
@@ -297,7 +297,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 162880308, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 162881108, 'game.wasm': 32012415 },
   onProgress: (now, total) => { window.__rate = () => setRate(Math.min(99, (now + window.__got) / total * 99)); if (total) window.__rate(); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

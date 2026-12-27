@@ -25,6 +25,8 @@ canvas{display:block;outline:none;touch-action:none}
 #foot{position:absolute;left:50%;bottom:max(calc(var(--vh)*4.5),14px);width:min(calc(var(--vw)*76),860px);transform:translateX(-50%);text-align:center}
 #tip{min-height:1.6em;margin:7px 0 0;font-size:clamp(14px,calc(var(--vh)*2.7),20px);text-shadow:0 2px 0 #000a,0 0 6px #000;transition:opacity .35s}
 #tip b{color:#ffe37a;font-weight:400;margin-right:.6em}
+#mega{font-size:clamp(13px,calc(var(--vh)*2.4),17px);color:#ffe9b8;text-shadow:0 2px 0 #000a;min-height:1.4em}
+#redo{display:none;margin:8px auto 0;padding:10px 26px;font:19px Cubic,sans-serif;color:#fff;background:#c8791f;border:2px solid #ffe39a;border-radius:12px;cursor:pointer}.bad #redo{display:inline-block}.bad #mega,.bad #tip,.bad #track,.bad #rate{display:none}
 #track{position:relative;height:clamp(14px,calc(var(--vh)*3.4),22px);padding:3px;background:#2a1a12;border:3px solid #e2b25c;border-radius:14px;box-shadow:0 3px 0 #1409,inset 0 2px 5px #0009}
 #fill{height:100%;width:0;min-width:16px;border-radius:9px;background:linear-gradient(#ffe39a,#ffb63c 45%,#f0932a);box-shadow:inset 0 0 0 1px #fff0b4;transition:width .25s}
 #fox{position:absolute;bottom:100%;left:0;height:0;width:0;margin-bottom:2px;--s:.52}
@@ -65,7 +67,9 @@ __room(); addEventListener('resize', __room); document.addEventListener('DOMCont
 <div id="foot">
 <div id="track"><div id="fill"></div><div id="fox"></div></div>
 <div id="start"><span id="note" role="status">正在打開靈谷的大門…</span><span id="rate">0%</span></div>
+<div id="mega"></div>
 <div id="tip"></div>
+<button id="redo" type="button">重新載入</button>
 <div id="turn">把手機打橫就能玩，鎖定方向也沒關係</div>
 </div>
 </div>
@@ -116,10 +120,22 @@ __room(); addEventListener('resize', __room); document.addEventListener('DOMCont
 const EN = !/^zh/i.test(navigator.language || 'zh');
 const TIPS = EN ? ["Your soul hunts on its own, so you can focus on dodging.", "Water beats Fire, Fire beats Ice, Ice beats Poison, Poison beats Fighting, Fighting beats Psychic, Psychic beats Thunder, Thunder beats Water.", "Your first Rebirth comes at Lv. 110.", "Drag a scroll onto gear to power it up.", "Shiny pets boost your EXP and damage.", "Manual hunting gives 1.5x the EXP of auto.", "Turn on your buffs before fighting a king.", "The Forgotten Clocktower raid opens at Lv. 30."] : ["靈魂會自己找怪物打，你可以專心閃招。", "屬性相剋：水剋火、火剋冰、冰剋毒、毒剋格鬥、格鬥剋念力、念力剋雷、雷剋水。", "110 等可以第一次轉生，學會最華麗的專屬技能。", "把卷軸拖到裝備上，就能提升能力。", "閃星寵物帶在身邊，經驗和傷害都會變多。", "手動練功的經驗是自動的 1.5 倍。", "打王之前，記得先開狀態技。", "30 等可以挑戰組隊副本「遺忘鐘塔」。", "打開目錄，可以找到所有功能。"];
 const $ = id => document.getElementById(id);
-if (EN) { document.documentElement.lang = 'en'; $('logo').src = 'logo2_a_en.webp'; $('logo').alt = 'Summon Gorge'; $('turn').textContent = 'Hold your phone sideways - rotation lock is fine'; $('note').textContent = 'Opening the gates of the gorge...'; }
+if (EN) { document.documentElement.lang = 'en'; $('logo').src = 'logo2_a_en.webp'; $('logo').alt = 'Summon Gorge'; $('turn').textContent = 'Hold your phone sideways - rotation lock is fine'; $('note').textContent = 'Opening the gates of the gorge...'; $('redo').textContent = 'Reload'; }
 let tipAt = Math.floor(Math.random() * TIPS.length);
 const showTip = () => { $('tip').style.opacity = 0; setTimeout(() => { $('tip').innerHTML = EN ? '<b>TIP</b>' : '<b>小提示</b>'; $('tip').append(TIPS[tipAt++ % TIPS.length]); $('tip').style.opacity = 1; }, 350); };
 showTip();
+{ const ua = navigator.userAgent, line = /\bLine\//i.test(ua), inside = line || /FBAN|FBAV|FB_IAB|Instagram|Barcelona|Threads|MicroMessenger/i.test(ua);
+  if (inside) { // 聊天軟體裡面的瀏覽器常常下載到一半被關掉
+    const bare = location.host + location.pathname, open_ = line ? location.origin + location.pathname + '?openExternalBrowser=1' : /Android/i.test(ua) ? `intent://${bare}#Intent;scheme=https;package=com.android.chrome;end` : 'x-safari-https://' + bare;
+    const box = document.createElement('div'); box.id = 'inside'; box.style.cssText = 'position:fixed;inset:0;z-index:40;background:#0b0f24e0;display:flex;align-items:center;justify-content:center;padding:20px';
+    const card = document.createElement('div'); card.style.cssText = 'max-width:420px;background:#fff8ea;color:#3a2412;border:4px solid #e2b25c;border-radius:18px;padding:20px;text-align:center;font:18px/1.6 Cubic,sans-serif';
+    const words = document.createElement('div'); words.textContent = EN ? 'This in-app browser may stop halfway. Please open the game in Chrome or Safari.' : '在聊天軟體裡面打開，常常會載入到一半斷掉。請改用 Chrome 或 Safari 玩！';
+    const go = document.createElement('a'); go.href = open_; go.target = '_blank'; go.rel = 'noopener'; go.textContent = EN ? 'Open in browser' : '用瀏覽器打開'; go.style.cssText = 'display:block;margin:14px 0 8px;padding:12px;border-radius:12px;background:#c8791f;color:#fff;text-decoration:none';
+    const copy = document.createElement('button'), stay = document.createElement('button'); copy.type = stay.type = 'button'; copy.textContent = EN ? 'Copy link' : '複製網址'; stay.textContent = EN ? 'Play here anyway' : '還是在這裡玩';
+    for (const b of [copy, stay]) b.style.cssText = 'margin:4px;padding:9px 14px;border-radius:10px;border:2px solid #c9a062;background:#fff;color:#5a3a1a;font:16px Cubic,sans-serif';
+    copy.onclick = async () => { const link = location.origin + location.pathname; try { await navigator.clipboard.writeText(link); copy.textContent = EN ? 'Copied!' : '已複製！'; } catch (e) { prompt(EN ? 'Copy this link' : '複製這個網址', link); } };
+    stay.onclick = () => box.remove(); card.append(words, go, copy, stay); box.append(card); document.body.append(box);
+  } }
 const clock = setInterval(showTip, 6000);
 let slow = 0, tick = 0, from = 0;
 const pace = now => { // 真的跑不動（連續四次、每次 3 秒都不到 22 格）才把畫面細度從 3 倍降到 2 倍，不會再低。低耗電模式會鎖在 30 格，不算跑不動（使用者 2026-12-26 22:52）
@@ -227,26 +243,44 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=57800310"></script>
+<script src="game.js?v=55980d54"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
-  const PARTS = {"game.pck": 19, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=57800310';
+  const PARTS = {"game.pck": 19, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=55980d54';
   // 手機：160 MB 的遊戲檔不整包放進記憶體（iPhone 會因此一直重開）。下載成幾塊 Blob 交給瀏覽器保管，引擎要讀哪裡才拿那一小塊
   window.__lean = /iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1; window.__got = 0;
+  // 下載一塊（使用者 2026-12-27 19:24）：20 秒沒有新資料就中斷重連；重試時從斷掉的地方接下去，不會重複。連續 4 次都沒有進展才放棄
+  const grab = async (name, tell) => {
+    const bits = []; let have = 0, idle = 0;
+    for (;;) {
+      const stop = new AbortController(); let timer = setTimeout(() => stop.abort(), 20000); const before = have;
+      try {
+        const answer = await real(path(name), { signal: stop.signal, headers: have ? { Range: `bytes=${have}-` } : {} });
+        if (have && answer.status === 416) { clearTimeout(timer); return new Blob(bits); }
+        if (!answer.ok) throw new Error('HTTP ' + answer.status);
+        let skip = have && answer.status !== 206 ? have : 0;   // 伺服器從頭給：跳過已經有的
+        const reader = answer.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read(); if (done) break;
+          clearTimeout(timer); timer = setTimeout(() => stop.abort(), 20000);
+          let fresh = value; if (skip) { const cut = Math.min(skip, fresh.length); skip -= cut; fresh = fresh.subarray(cut); }
+          if (!fresh.length) continue;
+          bits.push(fresh); have += fresh.length; tell(fresh.length);
+        }
+        const size = +answer.headers.get('Content-Length') || 0, zipped = answer.headers.get('Content-Encoding');
+        if (size && !zipped && have < (answer.status === 206 ? before + size : size)) throw new Error('斷線');
+        clearTimeout(timer); return new Blob(bits);
+      } catch (problem) {
+        clearTimeout(timer); idle = have > before ? 0 : idle + 1; window.__retry = (window.__retry || 0) + 1;
+        if (idle >= 4) throw new Error((navigator.onLine === false ? '沒有網路' : stop.signal.aborted ? '太久沒有回應' : problem.message || problem) + '（' + name + '）');
+        await new Promise(r => setTimeout(r, 800 * (idle + 1)));
+      }
+    }
+  };
   const lean = async (names) => {
     const parts = new Array(names.length); let next = 0;
-    const load = async (i) => {
-      for (let turn = 0; ; turn++) {
-        let mine = 0;
-        try {
-          const answer = await real(path(names[i])); if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
-          const reader = answer.body.getReader(), bits = [];
-          for (;;) { const { done, value } = await reader.read(); if (done) break; bits.push(value); mine += value.length; window.__got += value.length; window.__rate && window.__rate(); }
-          parts[i] = new Blob(bits); return;
-        } catch (problem) { window.__got -= mine; if (turn >= 3) throw problem; await new Promise(r => setTimeout(r, 1000)); }
-      }
-    };
+    const load = async (i) => { parts[i] = await grab(names[i], n => { window.__got += n; window.__rate && window.__rate(); }); };
     const work = async () => { while (next < names.length) await load(next++); };
     await Promise.all([work(), work(), work()]);
     const starts = []; let length = 0; for (const p of parts) { starts.push(length); length += p.size; }
@@ -280,20 +314,18 @@ window.askText = (title, value, kind, most, yes, no, back) => {
   window.fetch = (url, options) => {
     const file = String(url.url || url).split('/').pop().split('?')[0];
     if (!PARTS[file]) return real(url, options);
-    const names = Array.from({ length: PARTS[file] }, (_, i) => `${file.replace('game.', 'part_')}_${i}.bin`);
+    const names = Array.from({ length: PARTS[file] }, (_, i) => `${file.replace('game.', 'part_f1119281_')}_${i}.bin`);
     if (window.__lean && String(url.url || url).split('?')[0].endsWith('game.pck')) return lean(names);
-    const body = new ReadableStream({
+    const body = new ReadableStream({   // 一次抓 4 塊，照順序交給引擎
       async start(out) {
+        const ready = names.map(() => { let go, bad; const wait = new Promise((a, b) => { go = a; bad = b; }); wait.catch(() => {}); return { wait, go, bad }; });
+        let next = 0;
+        const work = async () => { while (next < names.length) { const i = next++; try { ready[i].go(await grab(names[i], n => { window.__here = (window.__here || 0) + n; window.__rate && window.__rate(); })); } catch (problem) { ready[i].bad(problem); return; } } };
+        work(); work(); work(); work();
         try {
-          const waiting = names.map((name) => real(path(name)));
-          for (const one of waiting) {
-            const answer = await one;
-            if (!answer.ok) throw new Error('下載失敗 ' + answer.status);
-            const reader = answer.body.getReader();
-            for (;;) { const { done, value } = await reader.read(); if (done) break; out.enqueue(value); }
-          }
+          for (let i = 0; i < names.length; i++) { const blob = await ready[i].wait; ready[i] = null; out.enqueue(new Uint8Array(await blob.arrayBuffer())); }
           out.close();
-        } catch (problem) { out.error(problem); }
+        } catch (problem) { out.error(problem); window.__fail && window.__fail(problem); }
       },
     });
     return Promise.resolve(new Response(body, { status: 200, headers: { 'Content-Type': file.endsWith('wasm') ? 'application/wasm' : 'application/octet-stream' } }));
@@ -304,7 +336,8 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 const cover = document.getElementById('cover');
 const note = document.getElementById('note');
 const canvas = document.getElementById('canvas');
-const fail = e => { cover.hidden = false; cover.className = 'bad'; note.textContent = '無法載入，請重新整理一次。錯誤：' + (e && e.message || e); };
+const fail = e => { if (cover.className === 'bad' || cover.classList.contains('out')) return; cover.hidden = false; cover.className = 'bad'; note.textContent = (EN ? 'Could not load the game. Reason: ' : '載入失敗，按一下重新載入。原因：') + (e && e.message || e); };
+window.__fail = fail; document.getElementById('redo').onclick = () => location.reload();
 // 先試試這個瀏覽器能不能播放聲音，不行就靜音執行，遊戲照樣能玩
 const canSound = async () => { try { const c = new AudioContext(); await c.audioWorklet.addModule('game.audio.worklet.js'); await c.close(); return true; } catch (e) { return false; } };
 const boot = async () => {
@@ -312,8 +345,8 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 162950712, 'game.wasm': 32012415 },
-  onProgress: (now, total) => { window.__rate = () => setRate(Math.min(99, (now + window.__got) / total * 99)); if (total) window.__rate(); },
+  fileSizes: { 'game.pck': 163617304, 'game.wasm': 32012415 },
+  onProgress: (now, total) => { if (!total) return; window.__rate = () => { const got = Math.min(Math.max(now, window.__here || 0) + window.__got, total); setRate(Math.min(99, got / total * 99)); const mb = n => Math.round(n / 1048576); $('mega').textContent = got < total * .985 ? (EN ? `${mb(got)} / ${mb(total)} MB - the first time takes longer` : `已下載 ${mb(got)} / ${mb(total)} MB，第一次會比較久`) : (EN ? 'Starting...' : '下載完成，正在啟動…'); }; window.__rate(); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);
 };

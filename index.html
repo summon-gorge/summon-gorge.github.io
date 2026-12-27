@@ -169,6 +169,9 @@ setRate(0);
 try {
   const run = +localStorage.getItem('sg_run') || 0, tried = +localStorage.getItem('sg_again') || 0;
   window.__back = (Date.now() - run < 120000 || sessionStorage.getItem('sg_back') === '1') && Date.now() - tried > 60000;
+  // 上次怎麼斷的：gl＝顯示卡把畫面收走、dead＝整個分頁被關掉（遊戲會記在存檔裡，修斷線用）
+  window.__trip = localStorage.getItem('sg_trip') || (Date.now() - run < 120000 ? 'dead|' + (localStorage.getItem('sg_stat') || '') : '');
+  localStorage.removeItem('sg_trip');
   sessionStorage.removeItem('sg_back');
   if (window.__back) localStorage.setItem('sg_again', Date.now());
 } catch (e) {}
@@ -176,15 +179,27 @@ addEventListener('webglcontextlost', () => { // 手機把畫面的記憶體收�
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#1b2440;color:#fff3c4;font:20px sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px';
   box.textContent = EN ? 'Restoring the picture...' : '畫面重新整理中，進度不會不見…';
-  const again = () => { try { sessionStorage.setItem('sg_back', '1'); } catch (e) {} location.reload(); };
+  const again = () => { try { localStorage.setItem('sg_trip', 'gl|' + (window.__stat || '')); sessionStorage.setItem('sg_back', '1'); } catch (e) {} location.reload(); };
   box.onclick = again; document.body.append(box); setTimeout(again, 1500);
 }, true);
 // 手機上次是被系統關掉的（沒有好好離開）：這次用省記憶體模式，才不會一直重開（使用者 2026-12-26 23:26）
 if (/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) { try {
   const last = +localStorage.getItem('sg_run') || 0; window.__safe = Date.now() - last < 120000; if (window.__safe) window.__fine = 2;
-  const beat = () => { if (!document.hidden) localStorage.setItem('sg_run', Date.now()); }; beat(); setInterval(beat, 5000);
-  const bye = () => localStorage.removeItem('sg_run'); addEventListener('pagehide', bye); document.addEventListener('visibilitychange', () => document.hidden ? bye() : beat());
 } catch (e) {} }
+try { // 電腦也記：分頁整個當掉，重新打開就直接回到遊戲
+  const beat = () => { if (!document.hidden && window.__stat) { localStorage.setItem('sg_run', Date.now()); localStorage.setItem('sg_stat', window.__stat); } }; setInterval(beat, 5000);
+  const bye = () => localStorage.removeItem('sg_run'); addEventListener('pagehide', bye); document.addEventListener('visibilitychange', () => document.hidden ? bye() : beat());
+} catch (e) {}
+</script>
+<script>
+// 電腦：4K 螢幕要畫的點是一般的四倍，內建顯示卡撐不住就會把畫面收走（2026-12-27 玩家：換地圖、打王打一半就斷）。
+// 最多畫到 2560 寬；上次斷過的電腦，接下來三天用省力模式（1600 寬、特效少一點），並請瀏覽器用比較強的那張顯示卡
+if (!(/iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1)) {
+  try { if (window.__trip) localStorage.setItem('sg_easy', Date.now()); window.__easy = Date.now() - (+localStorage.getItem('sg_easy') || 0) < 3 * 86400000; } catch (e) {}
+  try { const own = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio'), real = () => (own && own.get ? own.get.call(window) : 1) || 1;
+    Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.max(Math.min(real(), (window.__easy ? 1600 : 2560) / Math.max(window.innerWidth, 1)), 0.5), configurable: true }); } catch (e) {}
+}
+{ const old = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, more) { return old.call(this, kind, /webgl/.test(kind) ? Object.assign({ powerPreference: 'high-performance' }, more || {}, { powerPreference: 'high-performance' }) : more); }; }
 </script>
 <script>
 // iPhone 畫面是 3 倍密度，打王時記憶體不夠會整個閃退；最多用 2 倍（看起來一樣清楚）
@@ -212,11 +227,11 @@ window.askText = (title, value, kind, most, yes, no, back) => {
 };
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=4270d78b"></script>
+<script src="game.js?v=b37e5926"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
-  const PARTS = {"game.pck": 19, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=4270d78b';
+  const PARTS = {"game.pck": 19, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=b37e5926';
   // 手機：160 MB 的遊戲檔不整包放進記憶體（iPhone 會因此一直重開）。下載成幾塊 Blob 交給瀏覽器保管，引擎要讀哪裡才拿那一小塊
   window.__lean = /iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1; window.__got = 0;
   const lean = async (names) => {
@@ -297,7 +312,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 162881108, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 162919172, 'game.wasm': 32012415 },
   onProgress: (now, total) => { window.__rate = () => setRate(Math.min(99, (now + window.__got) / total * 99)); if (total) window.__rate(); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

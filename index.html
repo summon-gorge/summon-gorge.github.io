@@ -268,11 +268,11 @@ window.__bgm = (() => {
 })();
 </script>
 <script src="online.js"></script>
-<script src="game.js?v=ef457721"></script>
+<script src="game.js?v=df674ee7"></script>
 <script>
 // 遊戲檔超過單一檔案上限，所以切成幾塊；載入時再接回一個
 (() => {
-  const PARTS = {"game.pck": 20, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=ef457721';
+  const PARTS = {"game.pck": 20, "game.wasm": 4}, real = window.fetch.bind(window), path = (name) => name + '?v=df674ee7';
   // 手機：160 MB 的遊戲檔不整包放進記憶體（iPhone 會因此一直重開）。下載成幾塊 Blob 交給瀏覽器保管，引擎要讀哪裡才拿那一小塊
   window.__lean = /iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1; window.__got = 0;
   // 下載一塊（使用者 2026-12-27 19:24）：20 秒沒有新資料就中斷重連；重試時從斷掉的地方接下去，不會重複。連續 4 次都沒有進展才放棄
@@ -339,7 +339,7 @@ window.__bgm = (() => {
   window.fetch = (url, options) => {
     const file = String(url.url || url).split('/').pop().split('?')[0];
     if (!PARTS[file]) return real(url, options);
-    const names = Array.from({ length: PARTS[file] }, (_, i) => `${file.replace('game.', 'part_a7a3f873_')}_${i}.bin`);
+    const names = Array.from({ length: PARTS[file] }, (_, i) => `${file.replace('game.', 'part_1cea5841_')}_${i}.bin`);
     if (window.__lean && String(url.url || url).split('?')[0].endsWith('game.pck')) return lean(names);
     const body = new ReadableStream({   // 一次抓 4 塊，照順序交給引擎
       async start(out) {
@@ -370,7 +370,7 @@ const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,
   canvasResizePolicy: 2, focusCanvas: true, args,
-  fileSizes: { 'game.pck': 175250888, 'game.wasm': 32012415 },
+  fileSizes: { 'game.pck': 176210116, 'game.wasm': 32012415 },
   onProgress: (now, total) => { if (!total) return; window.__rate = () => { const got = Math.min(Math.max(now, window.__here || 0) + window.__got, total); setRate(Math.min(99, got / total * 99)); const mb = n => Math.round(n / 1048576); $('mega').textContent = got < total * .985 ? (EN ? `${mb(got)} / ${mb(total)} MB - the first time takes longer` : `已下載 ${mb(got)} / ${mb(total)} MB，第一次會比較久`) : (EN ? 'Starting...' : '下載完成，正在啟動…'); }; window.__rate(); },
 });
 await engine.startGame(); setRate(100); await new Promise(r => setTimeout(r, 350)); cover.classList.add('out'); canvas.focus(); setTimeout(() => { cover.hidden = true; sparking = false; clearInterval(clock); }, 700);

@@ -38,6 +38,7 @@ canvas{display:block;outline:none;touch-action:none}
 #turn{display:none;margin:6px 0 0;color:#bfeaff;text-shadow:0 2px 0 #000a}
 @media (prefers-reduced-motion:reduce){.art,#logo{animation:none}}
 </style>
+<script>window.PART_INFO = {"part_7817b882_pck_16.bin": ["d9b0cbac82be2c7616b5f6efa2136333", 9000000], "part_7817b882_pck_6.bin": ["c26cccd9a3493193c4ecda499be56e41", 9000000], "part_7817b882_pck_14.bin": ["2aa04c819998e7a5cac92f869e3db5c5", 9000000], "part_7817b882_pck_11.bin": ["9d8db34556945a376674596372dd77f5", 9000000], "part_7817b882_pck_7.bin": ["04247699d99d4b5c881d9442132f82be", 9000000], "part_7817b882_pck_8.bin": ["e6024112a6506c6f6c8161f107740b1b", 9000000], "part_7817b882_pck_9.bin": ["80a2d51764c8dc785cc53acc9e410b99", 9000000], "part_7817b882_pck_18.bin": ["64143ce623d27ba5b26efd88fbe4b563", 9000000], "part_7817b882_pck_2.bin": ["560d0c47b93c9f904e2bd3c2d5832c78", 9000000], "part_7817b882_pck_1.bin": ["d92dbd89893dea85831be6b4c412f3b0", 9000000], "part_7817b882_wasm_3.bin": ["87bbb748700f953c592c6f31ccd63a98", 5012415], "part_7817b882_pck_4.bin": ["3932beb25bc036c4a9be101716c3453d", 9000000], "part_7817b882_pck_17.bin": ["e1055e13736d390b03f2f65348dbecf8", 9000000], "part_7817b882_pck_3.bin": ["2b268e0e0ed1238876e98b0b96a1f36e", 9000000], "part_7817b882_wasm_2.bin": ["073e2d8507ed828cc8fbd27fb9a86bb8", 9000000], "part_7817b882_wasm_0.bin": ["be688e581d1c0dbb3cd8059d0962754a", 9000000], "part_7817b882_pck_15.bin": ["e291ef19d4fecfef57b21c533aba661a", 9000000], "part_7817b882_pck_20.bin": ["f5e597db339241c8383583297e4ccb2b", 678940], "part_7817b882_wasm_1.bin": ["c291697a3c430bc1c3d5509459a02e3a", 9000000], "part_7817b882_pck_12.bin": ["8f7ecef6d94adb52303638207f057ed8", 9000000], "part_7817b882_pck_5.bin": ["de60430422249548bb7f49e183775977", 9000000], "part_7817b882_pck_0.bin": ["583b371bf9dee618228ae44c76bcb745", 9000000], "part_7817b882_pck_10.bin": ["dac5cde85d9071ad29513cacdac484f8", 9000000], "part_7817b882_pck_13.bin": ["dc8eea54fa7f20301ea799873652fb24", 9000000], "part_7817b882_pck_19.bin": ["c90b4d013b16759777d59fb2a5735d6d", 9000000]};</script>
 <script>window.GAME_PUBLIC = true; try { navigator.storage.persist(); } catch (e) {}</script>
 <script>
 /* 手機直著拿：從讀取畫面開始就是橫的（使用者 2026-12-26 19:16）。遊戲畫面用同一個 __sideways（webturn.py 改 game.js） */
@@ -277,30 +278,45 @@ window.__bgm = (() => {
   window.__lean = /iP(hone|ad|od)|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1; window.__got = 0;
   // 下載一塊（使用者 2026-12-27 19:24）：20 秒沒有新資料就中斷重連；重試時從斷掉的地方接下去，不會重複。連續 4 次都沒有進展才放棄
   const kept = new Map();   // 引擎失敗會整個重抓：抓好的、正在抓的都沿用，不然手機流量和記憶體暴增
-  const grab = (name, tell) => { let one = kept.get(name); if (!one) { one = fetchPart(name, tell); kept.set(name, one); one.catch(() => kept.delete(name)); } return one; };
+  // 抓好的分塊存在裝置裡（使用者 2026-12-28 21:29）：中途關掉、重新整理都從還沒抓的接下去；內容沒變的分塊（引擎）換版也不用重抓
+  const INFO = window.PART_INFO || {}, STORE = 'sg-parts';
+  const stored = async (name, tell) => {
+    const info = INFO[name]; let box = null;
+    try { if (info) { box = await soon(caches.open(STORE), 8000); const hit = await soon(box.match('_part/' + info[0]), 8000);
+      if (hit) { const blob = await soon(hit.blob(), 15000); if (blob.size === info[1]) { tell(blob.size); window.__reused = (window.__reused || 0) + 1; return blob; } await box.delete('_part/' + info[0]); } } } catch (e) {}
+    const blob = await fetchPart(name, tell);
+    try { if (box && blob.size === info[1]) await soon(box.put('_part/' + info[0], new Response(blob)), 15000); } catch (e) {}   // 空間不夠就算了，照樣能玩
+    return blob;
+  };
+  const sweep = async () => { try { const box = await caches.open(STORE), now = new Set(Object.values(INFO).map(i => '/_part/' + i[0]));
+    for (const key of await box.keys()) if (![...now].some(tail => key.url.endsWith(tail))) await box.delete(key); } catch (e) {} };
+  sweep();   // 先清掉舊版的，空出位置
+  const grab = (name, tell) => { let one = kept.get(name); if (!one) { one = stored(name, tell); kept.set(name, one); one.catch(() => kept.delete(name)); } return one; };
+  // iPhone 有時候下載連線卡死，喊停（abort）也沒反應，畫面就永遠停在某個 %（2026-12-28 玩家卡 34% 兩小時）：自己計時，時間到就放掉重抓
+  const soon = (job, ms) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('停住')), ms); job.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
   const fetchPart = async (name, tell) => {
     const bits = []; let have = 0, idle = 0;
     for (;;) {
-      const stop = new AbortController(); let timer = setTimeout(() => stop.abort(), 20000); const before = have;
+      const stop = new AbortController(); let reader = null; const before = have;
       try {
-        const answer = await real(path(name), { signal: stop.signal, headers: have ? { Range: `bytes=${have}-` } : {} });
-        if (have && answer.status === 416) { clearTimeout(timer); return new Blob(bits); }
+        const answer = await soon(real(path(name), { signal: stop.signal, headers: have ? { Range: `bytes=${have}-` } : {} }), 20000);
+        if (have && answer.status === 416) return new Blob(bits);
         if (!answer.ok) throw new Error('HTTP ' + answer.status);
         let skip = have && answer.status !== 206 ? have : 0;   // 伺服器從頭給：跳過已經有的
-        const reader = answer.body.getReader();
+        reader = answer.body.getReader();
         for (;;) {
-          const { done, value } = await reader.read(); if (done) break;
-          clearTimeout(timer); timer = setTimeout(() => stop.abort(), 20000);
+          const { done, value } = await soon(reader.read(), 20000); if (done) break;
           let fresh = value; if (skip) { const cut = Math.min(skip, fresh.length); skip -= cut; fresh = fresh.subarray(cut); }
           if (!fresh.length) continue;
           bits.push(fresh); have += fresh.length; tell(fresh.length);
         }
         const size = +answer.headers.get('Content-Length') || 0, zipped = answer.headers.get('Content-Encoding');
         if (size && !zipped && have < (answer.status === 206 ? before + size : size)) throw new Error('斷線');
-        clearTimeout(timer); return new Blob(bits);
+        return new Blob(bits);
       } catch (problem) {
-        clearTimeout(timer); idle = have > before ? 0 : idle + 1; window.__retry = (window.__retry || 0) + 1;
-        if (idle >= 4 || problem.message === 'HTTP 404') throw new Error((navigator.onLine === false ? '沒有網路' : stop.signal.aborted ? '太久沒有回應' : problem.message || problem) + '（' + name + '）');
+        stop.abort(); if (reader) reader.cancel().catch(() => {});
+        idle = have > before ? 0 : idle + 1; window.__retry = (window.__retry || 0) + 1;
+        if (idle >= 4 || problem.message === 'HTTP 404') throw new Error((navigator.onLine === false ? '沒有網路' : problem.message === '停住' ? '太久沒有回應' : problem.message || problem) + '（' + name + '）');
         await new Promise(r => setTimeout(r, 800 * (idle + 1)));
       }
     }
@@ -369,7 +385,9 @@ window.__bgm = (() => {
 const cover = document.getElementById('cover');
 const note = document.getElementById('note');
 const canvas = document.getElementById('canvas');
-const fail = e => { if (cover.className === 'bad' || cover.classList.contains('out')) return; cover.hidden = false; cover.className = 'bad'; note.textContent = (EN ? 'Could not load the game. Reason: ' : '載入失敗，按一下重新載入。原因：') + (e && e.message || e); };
+const fail = e => { if (cover.className === 'bad' || cover.classList.contains('out')) return;
+  if (!String(e && e.message || e).includes('part_')) try { caches.delete('sg-parts'); } catch (x) {}   // 不是下載中斷、是啟動失敗：丟掉存的分塊，重載時重抓乾淨的
+   cover.hidden = false; cover.className = 'bad'; note.textContent = (EN ? 'Could not load the game. Reason: ' : '載入失敗，按一下重新載入。原因：') + (e && e.message || e); };
 window.__fail = fail; document.getElementById('redo').onclick = () => location.reload();
 // 先試試這個瀏覽器能不能播放聲音，不行就靜音執行，遊戲照樣能玩
 const canSound = async () => { try { const c = new AudioContext(); await c.audioWorklet.addModule('game.audio.worklet.js'); await c.close(); return true; } catch (e) { return false; } };

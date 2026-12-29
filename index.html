@@ -388,12 +388,19 @@ const cover = document.getElementById('cover');
 const note = document.getElementById('note');
 const canvas = document.getElementById('canvas');
 const fail = e => { if (cover.className === 'bad' || cover.classList.contains('out')) return;
+  // 開著舊網頁、但那一版的遊戲檔已經從網站拿掉（一小時內更新兩次就會遇到，2026-12-29 電腦玩家卡在進度條）：自動重新抓最新的網頁一次
+  if (String(e && e.message || e).includes('HTTP 404')) { let once = false; try { once = sessionStorage.getItem('sg_404') === '1'; sessionStorage.setItem('sg_404', '1'); } catch (x) {} if (!once) { location.replace(location.pathname + '?r=' + Date.now()); return; } }
   if (!String(e && e.message || e).includes('part_')) try { caches.delete('sg-parts'); } catch (x) {}   // 不是下載中斷、是啟動失敗：丟掉存的分塊，重載時重抓乾淨的
   cover.hidden = false; cover.className = 'bad'; note.textContent = (EN ? 'Could not load the game. Reason: ' : '載入失敗，按一下重新載入。原因：') + (e && e.message || e); };
 window.__fail = fail; document.getElementById('redo').onclick = () => location.reload();
+// 畫面開不起來（WebGL 2）：以前會停在 99% 不動，引擎只跳一個英文小視窗（2026-12-29 電腦玩家 Popo1229 卡 99%）。改成直接寫清楚怎麼辦
+const noDraw = EN ? 'This browser cannot open the game screen right now (WebGL 2). Close the browser completely and open it again. If it still fails: restart the computer, turn on "Use graphics acceleration" in browser settings, or use the latest Chrome / Edge.' : '這個瀏覽器現在開不了遊戲畫面（WebGL 2）。請把瀏覽器「整個關掉」再打開；還是不行：重開機、到瀏覽器設定打開「使用圖形加速」、或改用最新的 Chrome／Edge。';
+{ const say = window.alert.bind(window); window.alert = text => { const t = String(text || ''); if (/WebGL/i.test(t)) { cover.hidden = false; cover.classList.remove('out'); cover.className = ''; fail(new Error(noDraw)); return; } say(text); }; }
+const canDraw = () => { try { const c = document.createElement('canvas'); const g = c.getContext('webgl2'); if (!g) return false; const lose = g.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); return true; } catch (e) { return false; } };
 // 先試試這個瀏覽器能不能播放聲音，不行就靜音執行，遊戲照樣能玩
 const canSound = async () => { try { const c = new AudioContext(); await c.audioWorklet.addModule('game.audio.worklet.js'); await c.close(); return true; } catch (e) { return false; } };
 const boot = async () => {
+if (!canDraw()) { fail(new Error(noDraw)); return; }   // 先確認畫得出來，再下載兩百多 MB
 const args = await canSound() ? [] : ['--audio-driver', 'Dummy'];
 const engine = new Engine({
   executable: 'game', mainPack: 'game.pck', canvas,

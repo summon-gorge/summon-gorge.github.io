@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><title>幻風靈谷 搬進度</title></head>
+<body style="font:20px sans-serif;text-align:center;padding-top:30vh;background:#10204a;color:#ffe9a8">正在把進度搬過來…
+<script>
+// 舊網址的角色搬到這裡：放進空的角色格，絕不蓋掉這裡原本的角色
+const DIR = '/userfs/godot/app_userdata/召喚峽谷', ask = (q) => new Promise((a, b) => { q.onsuccess = () => a(q.result); q.onerror = () => b(q.error); });
+(async () => {
+  try {
+    const saves = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));
+    history.replaceState(null, '', location.pathname);
+    const open = indexedDB.open('/userfs', 21);
+    open.onupgradeneeded = () => { const s = open.result.createObjectStore('FILE_DATA'); s.createIndex('timestamp', 'timestamp', { unique: false }); };
+    const db = await ask(open), store = db.transaction('FILE_DATA', 'readwrite').objectStore('FILE_DATA'), keys = await ask(store.getAllKeys()), now = new Date();
+    for (const d of ['/userfs/godot', '/userfs/godot/app_userdata', DIR]) if (!keys.includes(d)) store.put({ timestamp: now, mode: 16895 }, d);
+    const free = ['save.cfg', 'save_2.cfg', 'save_3.cfg'].map((n) => DIR + '/' + n).filter((n) => !keys.includes(n));
+    const here = keys.filter((k) => /\/save(_[23])?\.cfg$/.test(k)); const old = [];
+    for (const k of here) old.push(new TextDecoder().decode((await ask(store.get(k))).contents));
+    for (const text of saves.slice(0, 3)) {
+      if (typeof text !== 'string' || text.length > 400000 || !text.startsWith('[save]') || /Object\(|Resource\(/.test(text) || old.includes(text) || !free.length) continue;
+      await ask(store.put({ timestamp: now, mode: 33206, contents: new TextEncoder().encode(text) }, free.shift()));
+    }
+    db.close();
+  } catch (e) { console.log('move', e); }
+  location.replace('./');
+})();
+</script></body></html>

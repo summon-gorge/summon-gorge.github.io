@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="靈谷狀況">
+<meta name="theme-color" content="#0c1430"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon192.png">
+<title>靈谷狀況</title>
+<style>
+:root{--ink:#f4efe0;--soft:#9fb0da;--card:#16214a;--line:#2b3a72;--tone:#9fb0da}
+*{box-sizing:border-box;margin:0}
+body{min-height:100dvh;background:#0c1430;color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;
+ padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 22px);display:flex;justify-content:center}
+main{width:100%;max-width:460px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:17px;font-weight:600;color:#ffd98a;display:flex;justify-content:space-between;align-items:center}
+h1 small{font-size:13px;font-weight:400;color:var(--soft)}
+.state{background:var(--card);border:2px solid var(--tone);border-radius:18px;padding:16px 18px;display:flex;gap:14px;align-items:center;transition:border-color .4s}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--tone);flex:none;animation:beat 2.4s infinite}
+@keyframes beat{50%{opacity:.45}}
+.state b{font-size:22px;display:block;color:var(--tone)}
+.state span{font-size:15px;color:var(--soft);line-height:1.5}
+.big{text-align:center;padding:10px 0 2px}
+.big strong{font-size:clamp(88px,30vw,132px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.big p{color:var(--soft);font-size:16px;margin-top:6px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.row div{background:var(--card);border-radius:14px;padding:13px 8px;text-align:center}
+.row b{display:block;font-size:23px;font-variant-numeric:tabular-nums}
+.row span{font-size:13px;color:var(--soft)}
+.chart{background:var(--card);border-radius:14px;padding:13px 14px 8px}
+.chart p{font-size:13px;color:var(--soft);display:flex;justify-content:space-between}
+svg{width:100%;height:96px;display:block;margin-top:6px}
+button{font:inherit;font-size:16px;color:var(--ink);background:#22306a;border:1px solid var(--line);border-radius:14px;padding:14px;min-height:50px}
+form{background:var(--card);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
+input{font:inherit;font-size:17px;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0c1430;color:var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+</style></head><body><main>
+<h1>幻風靈谷・伺服器狀況<small id="when">連線中…</small></h1>
+<form id="ask" hidden><label for="code">請貼上查看代碼</label><input id="code" autocomplete="off" autocapitalize="off"><button>查看</button></form>
+<section id="live" hidden style="display:flex;flex-direction:column;gap:16px">
+<div class="state" role="status"><i class="dot"></i><div><b id="word">檢查中</b><span id="why">正在問伺服器</span></div></div>
+<div class="big"><strong id="online">–</strong><p id="most">人在線上</p></div>
+<div class="row"><div><b id="steady">–</b><span>穩定度</span></div><div><b id="busy">–</b><span>忙碌程度</span></div><div><b id="ping">–</b><span>反應時間</span></div></div>
+<div class="chart"><p><span>在線人數</span><span id="peak"></span></p><svg id="line" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<button id="again" type="button">立刻更新</button>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i), API='https://api.summongorge.com/rest/v1/rpc/status_now', EVERY=10000;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let key=decodeURIComponent(location.hash.slice(1))||load('sg_key',''), anon='', tries=load('sg_tries',[]), seen=load('sg_seen',[]), misses=0, busyNow=false, last=0;
+if(key){save('sg_key',key)}
+const tone={ok:'#63e08a',mid:'#ffc94a',bad:'#ff7a6a',wait:'#9fb0da'};
+function show(t,w,y){document.documentElement.style.setProperty('--tone',tone[t]);$('word').textContent=w;$('why').textContent=y}
+function steady(){const from=Date.now()-3600e3;tries=tries.filter(v=>v[0]>from).slice(-400);save('sg_tries',tries);$('steady').textContent=tries.length?Math.round(tries.filter(v=>v[1]).length*100/tries.length)+'%':'–'}
+function draw(){const from=Date.now()-864e5;seen=seen.filter(v=>v[0]>from).slice(-1500);save('sg_seen',seen);
+ if(seen.length<2){$('line').innerHTML='';$('peak').textContent='看久一點就會有曲線';return}
+ const a=seen[0][0],b=seen[seen.length-1][0],hi=Math.max(...seen.map(v=>v[1])),lo=Math.min(...seen.map(v=>v[1])),gap=Math.max(hi-lo,10);
+ const pts=seen.map(v=>[(v[0]-a)/(b-a||1)*400,86-(v[1]-lo)/gap*74].map(n=>n.toFixed(1)).join(',')).join(' ');
+ $('line').innerHTML=`<polygon points="0,96 ${pts} 400,96" fill="#ffd98a" opacity=".14"/><polyline points="${pts}" fill="none" stroke="#ffd98a" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+ const big=seen.find(v=>v[1]===hi);$('peak').textContent='看到最多 '+hi+' 人（'+new Date(big[0]).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})+'）'}
+async function look(){
+ if(busyNow||!key)return;busyNow=true;const t=performance.now();
+ try{
+  if(!anon)anon=(await(await fetch('online.js',{cache:'no-cache'})).text()).match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/)[0];
+  const stop=new AbortController();const clock=setTimeout(()=>stop.abort(),9000);
+  const r=await fetch(API,{method:'POST',signal:stop.signal,headers:{apikey:anon,Authorization:'Bearer '+anon,'content-type':'application/json'},body:JSON.stringify({p_key:key})});
+  const ms=Math.round(performance.now()-t);const d=r.ok?await r.json():null;clearTimeout(clock);
+  if(r.ok&&d===null){save('sg_key','');key='';$('live').style.display='none';$('ask').hidden=false;$('when').textContent='代碼不對';return}
+  if(!d)throw 0;
+  misses=0;$('online').style.opacity=1;last=Date.now();tries.push([last,1]);
+  if(!seen.length||last-seen[seen.length-1][0]>55e3)seen.push([last,d.online]);
+  $('online').textContent=d.online;$('most').textContent='人在線上（最多 '+d.most+'）';$('busy').textContent=(d.busy??'–')+'%';$('ping').textContent=ms<1000?ms+' ms':(ms/1000).toFixed(1)+' 秒';
+  if(!d.procs)show('bad','遊戲服務沒有回應','網站活著，但打怪、存檔可能不能用');
+  else if(d.errs>20)show('bad','有程式錯誤','最近 10 分鐘 '+d.errs+' 次，請跟 Claude 說');
+  else if(d.procs<10)show('mid','少了幾個服務','10 個裡有 '+d.procs+' 個在跑，剛更新完是正常的');
+  else if(d.busy>=80||d.top>=97)show('mid','有點擠','玩家可能會覺得慢');
+  else if(ms>2500)show('mid','反應比較慢','也可能是你這邊的網路');
+  else if(d.online>=d.most*.95)show('mid','快滿了','後面的人可能進不來');
+  else show('ok','正常','玩家可以順順地玩');
+ }catch{tries.push([Date.now(),0]);misses++;
+  if(!navigator.onLine)show('wait','你的網路斷了','連上網路就會自己更新');
+  else if(misses>1){$('online').style.opacity=.3;$('ping').textContent='–';show('bad','連不上伺服器','已經試了 '+misses+' 次，會繼續試')}
+  else show('mid','剛剛沒連上','再試一次看看');
+ }finally{busyNow=false;if(key){steady();draw()}tick()}}
+function tick(){if(!key||!last)return;const s=Math.round((Date.now()-last)/1000);$('when').textContent=s<5?'剛剛更新':s<90?s+' 秒前更新':Math.round(s/60)+' 分鐘前更新'}
+function start(){$('ask').hidden=!!key;$('live').hidden=!key;$('live').style.display=key?'flex':'none';if(key)look();else $('when').textContent=''}
+$('ask').onsubmit=e=>{e.preventDefault();key=$('code').value.trim().replace(/^.*#/,'');save('sg_key',key);start()};
+$('again').onclick=look;addEventListener('online',look);document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});
+setInterval(()=>{if(!document.hidden)look()},EVERY);setInterval(tick,1000);start();
+</script></body></html>

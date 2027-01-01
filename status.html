@@ -54,7 +54,7 @@ input{font:inherit;font-size:17px;padding:13px;border-radius:12px;border:1px sol
 <section id="live" hidden style="display:flex;flex-direction:column;gap:16px">
 <div class="state" role="status"><i class="dot"></i><div><b id="word">檢查中</b><span id="why">正在問伺服器</span></div></div>
 <div class="big"><strong id="online">–</strong><p id="most">人在線上</p></div>
-<div class="row"><div><b id="steady">–</b><span>穩定度</span></div><div><b id="busy">–</b><span>忙碌程度</span></div><div><b id="ping">–</b><span>反應時間</span></div></div>
+<div class="row"><div><b id="steady">–</b><span>穩定度</span></div><div><b id="busy">–</b><span>忙碌（平均）</span></div><div><b id="ping">–</b><span>反應時間</span></div></div>
 <div class="day" id="day" hidden><h2>今天打贏鬥神皇<small id="yest"></small></h2>
 <div class="win"><b id="god">–</b><span id="godwho">組</span></div><p id="godmore"></p>
 <div class="row"><div><b id="war">–</b><span>鬥界王人次</span></div><div><b id="dark">–</b><span>冥界王人次</span></div><div><b id="holy">–</b><span>天界王人次</span></div></div>
@@ -73,7 +73,7 @@ input{font:inherit;font-size:17px;padding:13px;border-radius:12px;border:1px sol
 <script>
 const $=i=>document.getElementById(i), API='https://api.summongorge.com/rest/v1/rpc/status_now', EVERY=10000;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let key=decodeURIComponent(location.hash.slice(1))||load('sg_key',''), anon='', tries=load('sg_tries',[]), seen=load('sg_seen',[]), misses=0, busyNow=false, last=0;
+let key=decodeURIComponent(location.hash.slice(1))||load('sg_key',''), anon='', tries=load('sg_tries',[]), seen=load('sg_seen',[]), misses=0, heat=[], busyNow=false, last=0;
 if(key){save('sg_key',key)}
 const tone={ok:'#63e08a',mid:'#ffc94a',bad:'#ff7a6a',wait:'#9fb0da'};
 function show(t,w,y){document.documentElement.style.setProperty('--tone',tone[t]);$('word').textContent=w;$('why').textContent=y}
@@ -95,11 +95,11 @@ async function look(){
   if(!d)throw 0;
   misses=0;$('online').style.opacity=1;last=Date.now();tries.push([last,1]);
   if(!line&&(!seen.length||last-seen[seen.length-1][0]>55e3))seen.push([last,d.online]);
-  $('online').textContent=d.online;$('most').textContent='人在線上（最多 '+d.most+'）';$('busy').textContent=(d.busy??'–')+'%';$('ping').textContent=ms<1000?ms+' ms':(ms/1000).toFixed(1)+' 秒';
+  $('online').textContent=d.online;$('most').textContent='人在線上（最多 '+d.most+'）';if(d.busy!=null)heat.push([d.busy,d.top]);heat=heat.slice(-6);const mean=i=>heat.length?Math.round(heat.reduce((a,v)=>a+v[i],0)/heat.length):0;if(d.busy!=null)d.busy=mean(0);d.top=mean(1);$('busy').textContent=(d.busy??'–')+'%';$('ping').textContent=ms<1000?ms+' ms':(ms/1000).toFixed(1)+' 秒';
   if(!d.procs)show('bad','遊戲服務沒有回應','網站活著，但打怪、存檔可能不能用');
   else if(d.errs>20)show('bad','有程式錯誤','最近 10 分鐘 '+d.errs+' 次，請跟 Claude 說');
   else if(d.procs<10)show('mid','少了幾個服務','10 個裡有 '+d.procs+' 個在跑，剛更新完是正常的');
-  else if(d.busy>=80||d.top>=97)show('mid','有點擠','玩家可能會覺得慢');
+  else if(heat.length>2&&(d.busy>=80||d.top>=97))show('mid','有點擠','已經持續一陣子，玩家可能會覺得慢');
   else if(ms>2500)show('mid','反應比較慢','也可能是你這邊的網路');
   else if(d.online>=d.most*.95)show('mid','快滿了','後面的人可能進不來');
   else show('ok','正常','玩家可以順順地玩');

@@ -26,6 +26,14 @@ h1 small{font-size:13px;font-weight:400;color:var(--soft)}
 .row div{background:var(--card);border-radius:14px;padding:13px 8px;text-align:center}
 .row b{display:block;font-size:23px;font-variant-numeric:tabular-nums}
 .row span{font-size:13px;color:var(--soft)}
+.day{background:var(--card);border-radius:18px;padding:15px 16px;display:flex;flex-direction:column;gap:12px}
+.day h2{font-size:15px;font-weight:600;color:#ffd98a;display:flex;justify-content:space-between}
+.day h2 small{font-weight:400;font-size:13px;color:var(--soft)}
+.win{display:flex;align-items:baseline;gap:8px}
+.win b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.win span{font-size:16px}
+.day p{font-size:14px;color:var(--soft);line-height:1.6}
+.day .row div{background:#0c1430}
 .chart{background:var(--card);border-radius:14px;padding:13px 14px 8px}
 .chart p{font-size:13px;color:var(--soft);display:flex;justify-content:space-between}
 svg{width:100%;height:96px;display:block;margin-top:6px}
@@ -41,6 +49,10 @@ input{font:inherit;font-size:17px;padding:13px;border-radius:12px;border:1px sol
 <div class="state" role="status"><i class="dot"></i><div><b id="word">檢查中</b><span id="why">正在問伺服器</span></div></div>
 <div class="big"><strong id="online">–</strong><p id="most">人在線上</p></div>
 <div class="row"><div><b id="steady">–</b><span>穩定度</span></div><div><b id="busy">–</b><span>忙碌程度</span></div><div><b id="ping">–</b><span>反應時間</span></div></div>
+<div class="day" id="day" hidden><h2>今天打贏鬥神皇<small id="yest"></small></h2>
+<div class="win"><b id="god">–</b><span id="godwho">組</span></div><p id="godmore"></p>
+<div class="row"><div><b id="war">–</b><span>鬥界王（人次）</span></div><div><b id="dark">–</b><span>冥界王（人次）</span></div><div><b id="holy">–</b><span>天界王（人次）</span></div></div>
+<div class="row" style="grid-template-columns:repeat(2,1fr)"><div><b id="players">–</b><span>今天玩過的帳號</span></div><div><b id="fresh">–</b><span>今天新帳號</span></div></div></div>
 <div class="chart"><p><span>在線人數</span><span id="peak"></span></p><svg id="line" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true"></svg></div>
 <button id="again" type="button">立刻更新</button>
 </section>
@@ -82,10 +94,20 @@ async function look(){
   if(!navigator.onLine)show('wait','你的網路斷了','連上網路就會自己更新');
   else if(misses>1){$('online').style.opacity=.3;$('ping').textContent='–';show('bad','連不上伺服器','已經試了 '+misses+' 次，會繼續試')}
   else show('mid','剛剛沒連上','再試一次看看');
- }finally{busyNow=false;if(key){steady();draw()}tick()}}
+ }finally{busyNow=false;if(key){steady();draw();today()}tick()}}
+const clockOf=v=>new Date(v).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+let dayAt=0;
+async function today(){
+ if(!key||!anon||Date.now()-dayAt<60000)return;dayAt=Date.now();
+ try{const r=await fetch(API.replace('status_now','day_now'),{method:'POST',headers:{apikey:anon,Authorization:'Bearer '+anon,'content-type':'application/json'},body:JSON.stringify({p_key:key})});
+  const d=r.ok?await r.json():null;if(!d)return;
+  for(const i of ['god','war','dark','holy','players','fresh'])$(i).textContent=d[i];
+  $('godwho').textContent=d.god?'組・'+d.god_heads+' 人':'組';$('yest').textContent='昨天 '+d.god_yest+' 組';
+  const f=d.god_fast;$('godmore').textContent=d.god?'最近一次 '+clockOf(d.god_last)+(f?'・最快 '+Math.floor(f/60)+' 分 '+String(Math.round(f%60)).padStart(2,'0')+' 秒':''):'今天還沒有人打贏';
+  $('day').hidden=false}catch{}}
 function tick(){if(!key||!last)return;const s=Math.round((Date.now()-last)/1000);$('when').textContent=s<5?'剛剛更新':s<90?s+' 秒前更新':Math.round(s/60)+' 分鐘前更新'}
 function start(){$('ask').hidden=!!key;$('live').hidden=!key;$('live').style.display=key?'flex':'none';if(key)look();else $('when').textContent=''}
 $('ask').onsubmit=e=>{e.preventDefault();key=$('code').value.trim().replace(/^.*#/,'');save('sg_key',key);start()};
-$('again').onclick=look;addEventListener('online',look);document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});
+$('again').onclick=()=>{dayAt=0;look()};addEventListener('online',look);document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});
 setInterval(()=>{if(!document.hidden)look()},EVERY);setInterval(tick,1000);start();
 </script></body></html>

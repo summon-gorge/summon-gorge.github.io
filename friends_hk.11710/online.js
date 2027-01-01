@@ -1,1 +1,0 @@
-window.GAME_ONLINE = {"url": "https://api.summongorge.com", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk4NTk4OTQ5LCJleHAiOjE5NTYyNzg5NDl9.u6FyjSDPX3JyFaLsgaw5c_Ki9SOPiePBNOrcZzmfRAU"};

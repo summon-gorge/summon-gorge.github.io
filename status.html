@@ -29,6 +29,12 @@ h1 small{font-size:13px;font-weight:400;color:var(--soft)}
 .day{background:var(--card);border-radius:18px;padding:15px 16px;display:flex;flex-direction:column;gap:12px}
 .day h2{font-size:15px;font-weight:600;color:#ffd98a;display:flex;justify-content:space-between}
 .day h2 small{font-weight:400;font-size:13px;color:var(--soft)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px}
+.bars i{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-style:normal;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+.bars em{width:100%;border-radius:6px 6px 2px 2px;background:#5b78d8;min-height:3px}.bars i:last-child em{background:#ffd98a}.bars i:last-child{color:var(--ink)}
+.part{display:grid;grid-template-columns:6.4em 1fr auto;gap:10px;align-items:center;font-size:14px}
+.part u{text-decoration:none;color:var(--soft)}.part s{display:block;height:10px;border-radius:5px;background:#0c1430;overflow:hidden;text-decoration:none}.part s::before{content:"";display:block;height:100%;width:var(--w);background:#5b78d8;border-radius:5px}
+.part b{white-space:nowrap;min-width:5.6em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .win{display:flex;align-items:baseline;gap:8px}
 .win b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
 .win span{font-size:16px}
@@ -51,9 +57,16 @@ input{font:inherit;font-size:17px;padding:13px;border-radius:12px;border:1px sol
 <div class="row"><div><b id="steady">–</b><span>穩定度</span></div><div><b id="busy">–</b><span>忙碌程度</span></div><div><b id="ping">–</b><span>反應時間</span></div></div>
 <div class="day" id="day" hidden><h2>今天打贏鬥神皇<small id="yest"></small></h2>
 <div class="win"><b id="god">–</b><span id="godwho">組</span></div><p id="godmore"></p>
-<div class="row"><div><b id="war">–</b><span>鬥界王（人次）</span></div><div><b id="dark">–</b><span>冥界王（人次）</span></div><div><b id="holy">–</b><span>天界王（人次）</span></div></div>
+<div class="row"><div><b id="war">–</b><span>鬥界王人次</span></div><div><b id="dark">–</b><span>冥界王人次</span></div><div><b id="holy">–</b><span>天界王人次</span></div></div>
 <div class="row" style="grid-template-columns:repeat(2,1fr)"><div><b id="players">–</b><span>今天玩過的帳號</span></div><div><b id="fresh">–</b><span>今天新帳號</span></div></div></div>
-<div class="chart"><p><span>在線人數</span><span id="peak"></span></p><svg id="line" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<div class="chart"><p><span>在線人數（24 小時）</span><span id="peak"></span></p><svg id="line" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<div id="more" style="display:none;flex-direction:column;gap:16px">
+<div class="day"><h2>今天的重點</h2><div class="row"><div><b id="peakn">–</b><span id="peakt">最高同時在線</span></div><div><b id="back">–</b><span>昨天新人回來</span></div><div><b id="deals">–</b><span>市場成交筆數</span></div></div><p id="tip"></p></div>
+<div class="day"><h2>每天新帳號<small>最近 7 天</small></h2><div class="bars" id="fresh7"></div></div>
+<div class="day"><h2>每天有玩的帳號<small>從 1/1 開始記</small></h2><div class="bars" id="active7"></div></div>
+<div class="day"><h2>玩家練到哪裡<small>3 天內有玩的</small></h2><div id="levels" style="display:grid;gap:9px"></div></div>
+<div class="day"><h2>職業比例<small>3 天內有玩的</small></h2><div id="jobs" style="display:grid;gap:9px"></div></div>
+</div>
 <button id="again" type="button">立刻更新</button>
 </section>
 </main>
@@ -65,12 +78,12 @@ if(key){save('sg_key',key)}
 const tone={ok:'#63e08a',mid:'#ffc94a',bad:'#ff7a6a',wait:'#9fb0da'};
 function show(t,w,y){document.documentElement.style.setProperty('--tone',tone[t]);$('word').textContent=w;$('why').textContent=y}
 function steady(){const from=Date.now()-3600e3;tries=tries.filter(v=>v[0]>from).slice(-400);save('sg_tries',tries);$('steady').textContent=tries.length?Math.round(tries.filter(v=>v[1]).length*100/tries.length)+'%':'–'}
-function draw(){const from=Date.now()-864e5;seen=seen.filter(v=>v[0]>from).slice(-1500);save('sg_seen',seen);
+function draw(){const from=Date.now()-864e5;if(line)seen=line.slice();else{seen=seen.filter(v=>v[0]>from).slice(-1500);save('sg_seen',seen)}
  if(seen.length<2){$('line').innerHTML='';$('peak').textContent='看久一點就會有曲線';return}
  const a=seen[0][0],b=seen[seen.length-1][0],hi=Math.max(...seen.map(v=>v[1])),lo=Math.min(...seen.map(v=>v[1])),gap=Math.max(hi-lo,10);
  const pts=seen.map(v=>[(v[0]-a)/(b-a||1)*400,86-(v[1]-lo)/gap*74].map(n=>n.toFixed(1)).join(',')).join(' ');
  $('line').innerHTML=`<polygon points="0,96 ${pts} 400,96" fill="#ffd98a" opacity=".14"/><polyline points="${pts}" fill="none" stroke="#ffd98a" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
- const big=seen.find(v=>v[1]===hi);$('peak').textContent='看到最多 '+hi+' 人（'+new Date(big[0]).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})+'）'}
+ const big=seen.find(v=>v[1]===hi);$('peak').textContent='最多 '+hi+' 人（'+new Date(big[0]).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})+'）'}
 async function look(){
  if(busyNow||!key)return;busyNow=true;const t=performance.now();
  try{
@@ -81,7 +94,7 @@ async function look(){
   if(r.ok&&d===null){save('sg_key','');key='';$('live').style.display='none';$('ask').hidden=false;$('when').textContent='代碼不對';return}
   if(!d)throw 0;
   misses=0;$('online').style.opacity=1;last=Date.now();tries.push([last,1]);
-  if(!seen.length||last-seen[seen.length-1][0]>55e3)seen.push([last,d.online]);
+  if(!line&&(!seen.length||last-seen[seen.length-1][0]>55e3))seen.push([last,d.online]);
   $('online').textContent=d.online;$('most').textContent='人在線上（最多 '+d.most+'）';$('busy').textContent=(d.busy??'–')+'%';$('ping').textContent=ms<1000?ms+' ms':(ms/1000).toFixed(1)+' 秒';
   if(!d.procs)show('bad','遊戲服務沒有回應','網站活著，但打怪、存檔可能不能用');
   else if(d.errs>20)show('bad','有程式錯誤','最近 10 分鐘 '+d.errs+' 次，請跟 Claude 說');
@@ -96,7 +109,21 @@ async function look(){
   else show('mid','剛剛沒連上','再試一次看看');
  }finally{busyNow=false;if(key){steady();draw();today()}tick()}}
 const clockOf=v=>new Date(v).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
-let dayAt=0;
+let dayAt=0,line=null;
+const many=n=>n>=1e8?(n/1e8).toFixed(1)+' 億':n>=1e4?Math.round(n/1e4)+' 萬':String(n);
+const bars=(id,rows)=>{const hi=Math.max(1,...rows.map(v=>v[1]||0));$(id).innerHTML=rows.map(v=>`<i>${v[1]??'–'}<em style="height:${Math.round((v[1]||0)/hi*78)}%"></em>${v[0].replace(/^0/,'')}</i>`).join('')};
+const parts=(id,rows)=>{const all=rows.reduce((a,v)=>a+v[1],0)||1;$(id).innerHTML=rows.map(v=>{const w=Math.round(v[1]*100/all);return `<div class="part"><u>${v[0]}</u><s style="--w:${w}%"></s><b>${v[1]}・${w}%</b></div>`}).join('')};
+async function more(){
+ try{const r=await fetch(API.replace('status_now','more_now'),{method:'POST',headers:{apikey:anon,Authorization:'Bearer '+anon,'content-type':'application/json'},body:JSON.stringify({p_key:key})});
+  const d=r.ok?await r.json():null;if(!d)return;
+  $('peakn').textContent=d.peak??'–';$('peakt').textContent='最高在線'+(d.peak_at?'（'+clockOf(d.peak_at)+'）':'');
+  $('back').textContent=d.new_y?Math.round(d.back*100/d.new_y)+'%':'–';$('deals').textContent=d.deals;
+  $('tip').textContent='昨天 '+d.new_y+' 個新帳號，今天回來 '+d.back+' 個。市場成交共 '+many(d.deal_gold)+' 金幣。';
+  bars('fresh7',d.days.map(v=>[v[0],v[1]]));bars('active7',d.days.map(v=>[v[0],v[2]]));
+  parts('levels',['30 等以下','30～99 等','100 等以上','轉生過','三轉 200 等'].map((v,i)=>[v,d.levels[i]]));
+  const j=d.jobs||{};parts('jobs',[['劍士','warrior'],['法師','mage'],['弓箭手','archer'],['盜賊','thief']].map(v=>[v[0],j[v[1]]||0]).sort((a,b)=>b[1]-a[1]));
+  if(d.line.length>3){line=d.line.map(v=>[v[0]*1000,v[1]]);draw()}
+  $('more').style.display='flex'}catch{}}
 async function today(){
  if(!key||!anon||Date.now()-dayAt<60000)return;dayAt=Date.now();
  try{const r=await fetch(API.replace('status_now','day_now'),{method:'POST',headers:{apikey:anon,Authorization:'Bearer '+anon,'content-type':'application/json'},body:JSON.stringify({p_key:key})});
@@ -104,7 +131,7 @@ async function today(){
   for(const i of ['god','war','dark','holy','players','fresh'])$(i).textContent=d[i];
   $('godwho').textContent=d.god?'組・'+d.god_heads+' 人':'組';$('yest').textContent='昨天 '+d.god_yest+' 組';
   const f=d.god_fast;$('godmore').textContent=d.god?'最近一次 '+clockOf(d.god_last)+(f?'・最快 '+Math.floor(f/60)+' 分 '+String(Math.round(f%60)).padStart(2,'0')+' 秒':''):'今天還沒有人打贏';
-  $('day').hidden=false}catch{}}
+  $('day').hidden=false}catch{}more()}
 function tick(){if(!key||!last)return;const s=Math.round((Date.now()-last)/1000);$('when').textContent=s<5?'剛剛更新':s<90?s+' 秒前更新':Math.round(s/60)+' 分鐘前更新'}
 function start(){$('ask').hidden=!!key;$('live').hidden=!key;$('live').style.display=key?'flex':'none';if(key)look();else $('when').textContent=''}
 $('ask').onsubmit=e=>{e.preventDefault();key=$('code').value.trim().replace(/^.*#/,'');save('sg_key',key);start()};
